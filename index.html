@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Five Letters</title>
+  <meta name="description" content="A customizable word-guessing game built as a single-file HTML, CSS, and JavaScript web app." />
+  <meta property="og:title" content="Five Letters" />
+  <meta property="og:description" content="A customizable word-guessing game built as a single-file HTML, CSS, and JavaScript web app." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    /* ============================================================
+       BASE THEME (matte paper & ink, zero glow, high contrast)
+       ============================================================ */
+    :root {
+      --bg: #e7e2d7;
+      --bg-glow: #f2eee5;
+      --surface: #fffcf6;
+      --surface-tint: #f5f1e8;
+      --tray-bg: #ebe6da;
+      --tray-border: #dad3c5;
+      --text: #1c1917;
+      --text-soft: #4e4941;
+      --muted: #6c665b;
+      --border: #d4cdbe;
+      --border-strong: #26231f;
+      --border-typing: #9a9284;
+      --green: #2d7a4c;
+      --green-edge: #1d5433;
+      --green-active: #235f3b;
+      --yellow: #c48814;
+      --yellow-edge: #8e610c;
+      --red: #b43c35;
+      --red-edge: #822823;
+      --tile-size: 64px;
+      --tile-gap: 6px;
+      --tile-font-size: 32px;
+      --flip-ms: 440ms;
+      --flip-delay: 120ms;
+      --shake-ms: 420ms;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 0%, var(--bg-glow) 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ============================================================
+       HEADER (warm letterpress masthead, crisp bottom edge)
+       ============================================================ */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 54px;
+      flex-shrink: 0;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(34, 29, 22, 0.05);
+      padding: 0 16px;
+    }
+
+    .header-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    /* ============================================================
+       MAIN CONTAINER
+       ============================================================ */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    /* ============================================================
+       SETUP SCREEN (tactile cardstock board, no scrollbar on PC)
+       ============================================================ */
+    .setup-layout {
+      width: 100%;
+      max-width: 920px;
+      max-height: 100%;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid #c6beb0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 14px 30px -14px rgba(36, 30, 22, 0.22), 0 2px 4px rgba(36, 30, 22, 0.06);
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      overflow: hidden;
+    }
+
+    .setup-panel,
+    .guide-card {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-height: 0;
+      max-height: 100%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #c5beb0 transparent;
+    }
+
+    .setup-panel::-webkit-scrollbar,
+    .guide-card::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .setup-panel::-webkit-scrollbar-thumb,
+    .guide-card::-webkit-scrollbar-thumb {
+      background-color: #c5beb0;
+      border-radius: 3px;
+    }
+
+    .guide-card {
+      border-left: 1px solid var(--border);
+      background-color: var(--surface-tint);
+      gap: 12px;
+    }
+
+    .panel-heading {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-sub {
+      margin: -6px 0 2px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .setup-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .setup-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-soft);
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      padding-left: 2px;
+    }
+
+    /* Recessed matte segmented tray — cuts wireframe clutter completely */
+    .option-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      padding: 4px;
+      background-color: var(--tray-bg);
+      border: 1px solid var(--tray-border);
+      border-radius: 8px;
+      box-shadow: inset 0 1px 2px rgba(28, 24, 18, 0.09);
+    }
+
+    .option-row.wrap-diff {
+      flex-wrap: wrap;
+    }
+
+    .option-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 36px;
+      padding: 5px 8px;
+      background-color: transparent;
+      color: var(--text-soft);
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 110ms ease, color 110ms ease, transform 90ms ease, box-shadow 110ms ease;
+    }
+
+    .option-row.wrap-diff .option-btn {
+      flex: 1 1 auto;
+      padding: 5px 10px;
+    }
+
+    .option-btn:hover:not(.selected) {
+      color: var(--text);
+      background-color: rgba(255, 252, 246, 0.65);
+    }
+
+    .option-btn:active {
+      transform: translateY(1px);
+    }
+
+    .option-btn.selected {
+      background-color: var(--green);
+      color: #ffffff;
+      border-color: var(--green-active);
+      font-weight: 700;
+      box-shadow: 0 2px 0 var(--green-edge), 0 3px 6px rgba(24, 52, 35, 0.18);
+      transform: translateY(-0.5px);
+    }
+
+    .option-btn.selected:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--green-edge);
+    }
+
+    .option-btn:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    .setup-error {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--red);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      text-align: center;
+      box-shadow: 0 2px 0 var(--red-edge);
+    }
+
+    .setup-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .start-btn {
+      flex: 1;
+      height: 44px;
+      padding: 0 22px;
+      background-color: var(--text);
+      color: #fffcf6;
+      border: 1px solid var(--text);
+      border-bottom: 3px solid #090807;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px -4px rgba(24, 20, 14, 0.35);
+      transition: background-color 110ms ease, transform 90ms ease, box-shadow 90ms ease;
+    }
+
+    .start-btn:hover {
+      background-color: #2f2a25;
+    }
+
+    .start-btn:active {
+      transform: translateY(1.5px);
+      border-bottom-width: 1.5px;
+      box-shadow: 0 1px 3px rgba(24, 20, 14, 0.25);
+    }
+
+    .start-btn:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 2px;
+    }
+
+    .mobile-guide-btn {
+      display: none;
+      height: 44px;
+      padding: 0 16px;
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid #c3bbab;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 110ms ease, transform 90ms ease;
+    }
+
+    .mobile-guide-btn:hover {
+      background-color: var(--surface-tint);
+    }
+
+    .mobile-guide-btn:active {
+      transform: translateY(1.5px);
+      border-bottom-width: 1.5px;
+    }
+
+    .mobile-guide-btn:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+       HOW TO PLAY (beveled mini game tiles + crisp rules)
+       ============================================================ */
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rule-tile {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .rule-tile.g {
+      background-color: var(--green);
+      box-shadow: inset 0 -3px 0 var(--green-edge);
+    }
+
+    .rule-tile.y {
+      background-color: var(--yellow);
+      box-shadow: inset 0 -3px 0 var(--yellow-edge);
+      text-decoration: underline dotted 2px #ffffff;
+      text-underline-offset: 3px;
+    }
+
+    .rule-tile.r {
+      background-color: var(--red);
+      box-shadow: inset 0 -3px 0 var(--red-edge);
+      text-decoration: line-through 1.5px #ffffff;
+    }
+
+    .rule-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+
+    .rule-copy strong {
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .example-box {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .example-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .example-header strong {
+      color: var(--text);
+      letter-spacing: 0.05em;
+    }
+
+    .example-tiles {
+      display: flex;
+      justify-content: flex-start;
+      gap: 6px;
+    }
+
+    .demo-tile {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 100ms ease, box-shadow 100ms ease;
+    }
+
+    .demo-tile.g {
+      background-color: var(--green);
+      box-shadow: inset 0 -3px 0 var(--green-edge);
+    }
+    .demo-tile.y {
+      background-color: var(--yellow);
+      box-shadow: inset 0 -3px 0 var(--yellow-edge);
+      text-decoration: underline dotted 2px #ffffff;
+      text-underline-offset: 3px;
+    }
+    .demo-tile.r {
+      background-color: var(--red);
+      box-shadow: inset 0 -3px 0 var(--red-edge);
+      text-decoration: line-through 1.5px #ffffff;
+    }
+
+    .demo-tile:hover {
+      transform: translateY(-1px);
+    }
+
+    .demo-tile.selected {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+      transform: translateY(-2px);
+    }
+
+    .demo-explain {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* ============================================================
+       GAME SCREEN LAYOUT (maximized vertical space for mobile & PC)
+       ============================================================ */
+    .game-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 780px;
+      height: 100%;
+      min-height: 0;
+      gap: 6px;
+    }
+
+    .round-meta {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      max-width: 100%;
+      overflow: hidden;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-text {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .meta-sep {
+      color: var(--border-typing);
+      user-select: none;
+    }
+
+    .board-zone {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .feedback-bar {
+      min-height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feedback-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: var(--text);
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+      line-height: 1.3;
+    }
+
+    .feedback-text.feedback-hint {
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .grid-scroll {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 12px 6px;
+      scrollbar-width: thin;
+      scrollbar-color: #c2beb4 transparent;
+    }
+
+    .grid-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .grid-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .grid-scroll::-webkit-scrollbar-thumb {
+      background-color: #c2beb4;
+      border-radius: 4px;
+    }
+
+    .grid-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: #9e9a90;
+    }
+
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: var(--tile-gap);
+      user-select: none;
+      cursor: text;
+      flex-shrink: 0;
+      margin: auto 0;
+    }
+
+    .scroll-cue {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.2;
+      color: var(--muted);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .mobile-input {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      left: -9999px;
+      top: 0;
+      font-size: 16px;
+    }
+
+    .tap-cue {
+      display: none;
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.2;
+      color: var(--muted);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    @media (pointer: coarse) {
+      .tap-cue {
+        display: block;
+      }
+    }
+
+    .grid-row {
+      display: flex;
+      gap: var(--tile-gap);
+      justify-content: center;
+    }
+
+    /* ============================================================
+       TILES — TRUE 3D DOUBLE-FACED FLIP (zero JS color drift)
+       Color is pre-painted on .tile-back so it appears the exact
+       moment each tile rotates past 90deg edge-on.
+       ============================================================ */
+    .tile {
+      width: var(--tile-size);
+      height: var(--tile-size);
+      perspective: 720px;
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    .tile-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform: rotateX(0deg);
+      transition: transform var(--flip-ms) cubic-bezier(0.38, 0.04, 0.22, 1);
+      will-change: transform;
+    }
+
+    .tile.flipped .tile-inner {
+      transform: rotateX(180deg);
+    }
+
+    .tile-front,
+    .tile-back {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-sm);
+      font-size: var(--tile-font-size);
+      font-weight: 800;
+      line-height: 1;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tile-front {
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      box-shadow: inset 0 -2px 0 #ebe5d8, 0 1px 2px rgba(28, 24, 18, 0.05);
+      color: var(--text);
+    }
+
+    .grid-row.active .tile-front {
+      border-color: var(--border-typing);
+      background-color: #ffffff;
+    }
+
+    .grid-row.active .tile.filled .tile-front {
+      border: 2px solid var(--border-strong);
+      box-shadow: inset 0 -2px 0 #e6e0d3, 0 2px 0 rgba(28, 24, 18, 0.16);
+      color: var(--text);
+    }
+
+    .tile-back {
+      transform: rotateX(180deg);
+      background-color: var(--surface);
+      color: #ffffff;
+      border: 1px solid transparent;
+    }
+
+    .tile-back.state-green {
+      background-color: var(--green);
+      border-color: var(--green-active);
+      box-shadow: inset 0 -4px 0 var(--green-edge);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .tile-back.state-yellow {
+      background-color: var(--yellow);
+      border-color: #aa7510;
+      box-shadow: inset 0 -4px 0 var(--yellow-edge);
+      color: #ffffff;
+      text-decoration: underline dotted 2.5px #ffffff;
+      text-underline-offset: 4px;
+    }
+
+    .tile-back.state-red {
+      background-color: var(--red);
+      border-color: #9b322c;
+      box-shadow: inset 0 -4px 0 var(--red-edge);
+      color: #ffffff;
+      text-decoration: line-through 2px #ffffff;
+    }
+
+    @keyframes tile-pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+
+    .tile.pop .tile-front {
+      animation: tile-pop 110ms ease-out;
+    }
+
+    /* ============================================================
+       HINT LINE & BOTTOM ACTION DOCK (tactile raised keys)
+       ============================================================ */
+    .hint-line {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--muted);
+      text-align: center;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    .action-dock {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      flex-shrink: 0;
+      padding: 2px 0;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .dock-btn {
+      height: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid #c6beb0;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 5px rgba(32, 26, 18, 0.08);
+      transition: background-color 110ms ease, transform 90ms ease, border-bottom-width 90ms ease;
+    }
+
+    .dock-btn:hover:not(:disabled) {
+      background-color: var(--surface-tint);
+      border-color: #b8b0a1;
+      border-bottom-color: #aca392;
+    }
+
+    .dock-btn:active:not(:disabled) {
+      transform: translateY(1.5px);
+      border-bottom-width: 1.5px;
+    }
+
+    .dock-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .dock-btn:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    .dock-btn-hint.hint-revealed {
+      opacity: 1;
+      border-color: var(--green-active);
+      border-bottom-color: var(--green-edge);
+      background-color: var(--green);
+      color: #ffffff;
+    }
+
+    .dock-btn svg {
+      flex-shrink: 0;
+    }
+
+    .keyboard {
+      display: none;
+    }
+
+    /* ============================================================
+       FOOTER CREDIT
+       ============================================================ */
+    .footer {
+      height: 30px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 0 12px;
+    }
+
+    .footer strong {
+      color: var(--text);
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    /* ============================================================
+       SHAKE ANIMATION & REDUCED-MOTION SUPPORT
+       ============================================================ */
+    @keyframes row-shake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-6px); }
+      36% { transform: translateX(6px); }
+      54% { transform: translateX(-4px); }
+      72% { transform: translateX(4px); }
+      88% { transform: translateX(-2px); }
+    }
+
+    .grid-row.shaking {
+      animation: row-shake var(--shake-ms) ease-in-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tile-inner {
+        transition: none !important;
+      }
+      .tile.flipped .tile-inner {
+        transform: none;
+      }
+      .tile.flipped .tile-front {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .tile.flipped .tile-back {
+        transform: none;
+        backface-visibility: visible;
+        -webkit-backface-visibility: visible;
+      }
+      .tile.pop .tile-front,
+      .grid-row.shaking,
+      .option-btn,
+      .dock-btn,
+      .demo-tile,
+      .start-btn {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* ============================================================
+       OVERLAYS (End of game + How to play modal)
+       ============================================================ */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(24, 24, 27, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 420px;
+      max-height: 100%;
+      overflow-y: auto;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid #c6beb0;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 18px 40px -12px rgba(24, 20, 14, 0.34);
+      padding: 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .end-panel {
+      max-width: 360px;
+      align-items: center;
+      text-align: center;
+      padding: 26px 22px;
+      gap: 16px;
+    }
+
+    .end-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 27px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .end-title.win { color: var(--green); }
+    .end-title.loss { color: var(--red); }
+
+    .end-detail {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .end-word-tiles {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+    }
+
+    .end-word-tile {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background-color: var(--text);
+      box-shadow: inset 0 -3px 0 #090807;
+      color: #fffcf6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .stats-row {
+      display: flex;
+      width: 100%;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      gap: 8px;
+    }
+
+    .stat-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .play-again-btn,
+    .modal-close-btn {
+      width: 100%;
+      height: 46px;
+      background-color: var(--text);
+      color: #fffcf6;
+      border: 1px solid var(--text);
+      border-bottom: 3px solid #090807;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 110ms ease, transform 90ms ease;
+    }
+
+    .play-again-btn:hover,
+    .modal-close-btn:hover {
+      background-color: #2f2a25;
+      border-color: #2f2a25;
+      border-bottom-color: #090807;
+    }
+
+    .play-again-btn:active,
+    .modal-close-btn:active {
+      transform: translateY(1.5px);
+      border-bottom-width: 1.5px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-x {
+      width: 36px;
+      height: 36px;
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-x:hover {
+      border-color: var(--border-strong);
+      background-color: var(--surface-tint);
+    }
+
+    @media (max-height: 660px) and (min-width: 840px) {
+      .main {
+        padding: 10px 16px;
+      }
+      .setup-panel,
+      .guide-card {
+        padding: 15px 20px;
+        gap: 8px;
+      }
+      .setup-group {
+        gap: 4px;
+      }
+      .option-btn {
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: 12.5px;
+      }
+      .start-btn {
+        height: 40px;
+      }
+    }
+
+    /* ============================================================
+       RESPONSIVE LAYOUT (vertical mobile-first tuning)
+       ============================================================ */
+    @media (max-width: 839px) {
+      .setup-layout {
+        grid-template-columns: 1fr;
+        max-width: 460px;
+      }
+
+      .setup-layout .guide-card {
+        display: none;
+      }
+
+      .mobile-guide-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 599px) {
+      .header {
+        height: 44px;
+      }
+
+      .header-title {
+        font-size: 21px;
+      }
+
+      .main {
+        padding: 8px 10px;
+      }
+
+      .setup-panel {
+        padding: 16px 14px;
+        gap: 12px;
+      }
+
+      .panel-heading {
+        font-size: 18px;
+      }
+
+      .option-btn {
+        min-height: 40px;
+        font-size: 12.5px;
+        padding: 5px 7px;
+      }
+
+      .option-row.wrap-diff .option-btn {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+
+      .start-btn,
+      .mobile-guide-btn {
+        height: 44px;
+        font-size: 14px;
+      }
+
+      .game-area {
+        gap: 4px;
+      }
+
+      .round-meta {
+        font-size: 11.5px;
+        gap: 5px;
+      }
+
+      .board-zone {
+        gap: 4px;
+      }
+
+      .feedback-bar {
+        min-height: 20px;
+      }
+
+      .feedback-text {
+        font-size: 12px;
+        padding: 2px 8px;
+      }
+
+      .hint-line {
+        font-size: 11px;
+        padding: 0 4px;
+      }
+
+      .action-dock {
+        gap: 6px;
+        max-width: 100%;
+        padding: 2px 0;
+      }
+
+      .dock-btn {
+        height: 44px;
+        padding: 0 6px;
+        font-size: 12.5px;
+        gap: 4px;
+      }
+
+      .dock-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .footer {
+        height: 24px;
+        font-size: 11px;
+      }
+
+      .demo-tile {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+      }
+    }
+
+    @media (max-height: 620px) and (max-width: 599px) {
+      .main {
+        padding: 6px 8px;
+      }
+      .hint-line {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <h1 class="header-title">Five Letters</h1>
+    </header>
+
+    <!-- Main area -->
+    <main class="main" id="main-area">
+      <!-- Setup screen + How to play side by side on desktop -->
+      <section id="setup-screen" class="setup-layout" aria-label="Game setup and instructions">
+        <div class="setup-panel">
+          <h2 class="panel-heading">Game setup</h2>
+
+          <div class="setup-group">
+            <div class="setup-label" id="lang-label">Language</div>
+            <div class="option-row" id="lang-options" role="group" aria-labelledby="lang-label"></div>
+          </div>
+
+          <div class="setup-group">
+            <div class="setup-label" id="cat-label">Category</div>
+            <div class="option-row wrap-diff" id="cat-options" role="group" aria-labelledby="cat-label"></div>
+          </div>
+
+          <div class="setup-group">
+            <div class="setup-label" id="word-length-label">Word length</div>
+            <div class="option-row" id="word-length-options" role="group" aria-labelledby="word-length-label"></div>
+          </div>
+
+          <div class="setup-group">
+            <div class="setup-label" id="diff-label">Difficulty</div>
+            <div class="option-row wrap-diff" id="diff-options" role="group" aria-labelledby="diff-label"></div>
+          </div>
+
+          <div class="setup-group">
+            <div class="setup-label" id="tries-label">Tries</div>
+            <div class="option-row" id="tries-options" role="group" aria-labelledby="tries-label"></div>
+          </div>
+
+          <p id="setup-error" class="setup-error hidden" role="alert"></p>
+
+          <div class="setup-actions">
+            <button type="button" id="start-btn" class="start-btn">Start game</button>
+            <button type="button" id="setup-guide-btn" class="mobile-guide-btn">How to play</button>
+          </div>
+        </div>
+
+        <aside class="guide-card" aria-label="How to play">
+          <h2 class="panel-heading">How to play</h2>
+          <p class="panel-sub">Guess the hidden word. Every full guess reveals color clues for each letter.</p>
+
+          <div class="rule-list">
+            <div class="rule-item">
+              <div class="rule-tile g" aria-hidden="true">R</div>
+              <div class="rule-copy">
+                <strong>Green — right spot</strong>
+                <span>The letter is in the word and in the exact same position.</span>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-tile y" aria-hidden="true">O</div>
+              <div class="rule-copy">
+                <strong>Yellow — wrong spot</strong>
+                <span>The letter is in the word, but belongs in a different spot.</span>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-tile r" aria-hidden="true">Z</div>
+              <div class="rule-copy">
+                <strong>Red — not in word</strong>
+                <span>The letter is not in the word (or all copies were already used).</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="example-box">
+            <div class="example-header">
+              <span>Example: target <strong>ROBOT</strong></span>
+              <span>Tap a tile to inspect</span>
+            </div>
+            <div class="example-tiles" id="setup-demo-tiles"></div>
+            <p class="demo-explain" id="setup-demo-explain"></p>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Game screen -->
+      <section id="game-screen" class="game-area hidden" aria-label="Word guessing game">
+        <div class="round-meta" id="round-meta" aria-label="Current round settings"></div>
+
+        <div class="board-zone" id="board-zone">
+          <div class="feedback-bar" aria-live="polite">
+            <span id="feedback-text" class="feedback-text hidden"></span>
+          </div>
+          <div id="grid-scroll" class="grid-scroll" aria-label="Scrollable guess area">
+            <div id="grid" class="grid" role="grid" aria-label="Guess grid"></div>
+          </div>
+          <p id="scroll-cue" class="scroll-cue hidden"></p>
+          <p id="hint-line" class="hint-line">Green: right spot. Yellow: wrong spot. Red: not in word.</p>
+          <p class="tap-cue">Tap a tile to open your phone keyboard</p>
+        </div>
+
+        <nav class="action-dock" aria-label="Game actions">
+          <button type="button" id="back-btn" class="dock-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.41 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Setup</span>
+          </button>
+
+          <button type="button" id="hint-btn" class="dock-btn dock-btn-hint">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18h6"></path>
+              <path d="M10 22h4"></path>
+              <path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.1V17h6v-.2c0-.8.3-1.6 1-2.1A7 7 0 0 0 12 2z"></path>
+            </svg>
+            <span id="hint-btn-label">Hint</span>
+          </button>
+
+          <button type="button" id="game-guide-btn" class="dock-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>How to play</span>
+          </button>
+        </nav>
+
+        <input
+          id="mobile-input"
+          class="mobile-input"
+          type="text"
+          inputmode="text"
+          autocapitalize="characters"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="send"
+          aria-label="Type your guess"
+        />
+        <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
+      </section>
+    </main>
+
+    <!-- Footer credit -->
+    <footer class="footer">
+      Made by <strong>Husnain Yaseen</strong>
+    </footer>
+  </div>
+
+  <!-- How to play modal -->
+  <div id="guide-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="guide-modal-title" class="panel-heading">How to play</h2>
+        <button type="button" id="guide-close-x" class="modal-x" aria-label="Close how to play">&times;</button>
+      </div>
+
+      <div class="rule-list">
+        <div class="rule-item">
+          <div class="rule-tile g" aria-hidden="true">R</div>
+          <div class="rule-copy">
+            <strong>Green — right spot</strong>
+            <span>In the word and in the exact same position.</span>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-tile y" aria-hidden="true">O</div>
+          <div class="rule-copy">
+            <strong>Yellow — wrong spot</strong>
+            <span>In the word, but in a different position.</span>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-tile r" aria-hidden="true">Z</div>
+          <div class="rule-copy">
+            <strong>Red — not in word</strong>
+            <span>Not in the target word (or no extra copy left).</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <div class="example-header">
+          <span>Example: target <strong>ROBOT</strong></span>
+          <span>Tap a tile to inspect</span>
+        </div>
+        <div class="example-tiles" id="modal-demo-tiles"></div>
+        <p class="demo-explain" id="modal-demo-explain"></p>
+      </div>
+
+      <button type="button" id="guide-close-btn" class="modal-close-btn">Got it</button>
+    </div>
+  </div>
+
+  <!-- End of game overlay -->
+  <div id="end-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="modal-panel end-panel">
+      <h2 id="end-title" class="end-title"></h2>
+      <p id="end-detail" class="end-detail"></p>
+      <div class="stats-row" aria-label="Session statistics">
+        <div class="stat-item">
+          <span id="stat-played" class="stat-value">0</span>
+          <span class="stat-label">Played</span>
+        </div>
+        <div class="stat-item">
+          <span id="stat-wins" class="stat-value">0</span>
+          <span class="stat-label">Wins</span>
+        </div>
+        <div class="stat-item">
+          <span id="stat-streak" class="stat-value">0</span>
+          <span class="stat-label">Win streak</span>
+        </div>
+      </div>
+      <button type="button" id="play-again-btn" class="play-again-btn">Play again</button>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       CONFIG (all tunable values)
+       ============================================================ */
+    const CONFIG = {
+      wordLengths: [4, 5],
+      defaultWordLength: 5,
+      triesOptions: [5, 6, 7, 8, 9, 10],
+      defaultTries: 6,
+      languages: [
+        { id: "en", label: "English" },
+        { id: "ur", label: "Roman Urdu" }
+      ],
+      defaultLanguage: "en",
+      categories: [
+        { id: "cyber", label: "Cybersecurity" },
+        { id: "food", label: "Food" },
+        { id: "ai", label: "AI" },
+        { id: "random", label: "Random" }
+      ],
+      defaultCategory: "food",
+      difficulties: [
+        { id: 1, label: "Very easy", showHint: true, colorKeyboard: true },
+        { id: 2, label: "Easy", showHint: true, colorKeyboard: true },
+        { id: 3, label: "Medium", showHint: true, colorKeyboard: true },
+        { id: 4, label: "Hard", showHint: false, colorKeyboard: true },
+        { id: 5, label: "Impossible", showHint: false, colorKeyboard: false }
+      ],
+      defaultDifficulty: 1,
+      flipDelayMs: 120,
+      flipDurationMs: 440,
+      shakeDurationMs: 420,
+      feedbackDurationMs: 1400,
+      tileGapPx: 6,
+      tileGapCompactPx: 5,
+      maxTileSizeDesktop: 76,
+      maxTileSizePhone: 68,
+      minTileSize: 28,
+      phoneBreakpointPx: 600,
+      showOnScreenKeyboard: false,
+      strictWordList: false,
+      hintText: "Green: right spot. Yellow: wrong spot. Red: not in word.",
+      colors: {
+        background: "#f6f5f1",
+        text: "#18181b",
+        green: "#2e7d4f",
+        yellow: "#c28818",
+        red: "#b53d37",
+        border: "#d5d2c9",
+        activeBorder: "#8b887e",
+        filledBorder: "#18181b"
+      },
+      keyboardRows: [
+        ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+        ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+        ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "BACK"]
+      ]
+    };
+
+    /* ============================================================
+       Edit words here.
+       Format: { w: "WORD", lang: "en" | "ur", cat: "cyber" | "food" | "ai", len: 4 | 5, diff: 1..5 }
+       Difficulty: 1 = Very easy, 2 = Easy, 3 = Medium, 4 = Hard, 5 = Impossible
+       All words are uppercase, A-Z only, 4 or 5 letters, no spaces/hyphens/accents.
+       ============================================================ */
+    const RAW_WORD_GROUPS = [
+      // ---------------- English: Cybersecurity ----------------
+      ["en", "cyber", 4, 1, [
+        "LOCK","SAFE","PASS","KEYS","HACK","SCAM","SPAM","RISK","LEAK","FAKE",
+        "HOAX","TRAP","WARN","HIDE","MASK","AUTH","WIFI","DATA","USER","CODE",
+        "LOGS","SIGN","FIRE","WALL","BUGS","BYTE","BITS","PING","SCAN","DENY"
+      ]],
+      ["en", "cyber", 4, 2, [
+        "HOST","PORT","HASH","WORM","ROOT","CERT","SALT","NODE","RULE","GATE",
+        "FLAG","DUMP","EXEC","SUDO","FORK","PIPE","BIOS","HTTP","SMTP","IMAP",
+        "SFTP","DHCP","VLAN","ICMP","LDAP","SNMP","FUZZ","HEAP","HOOK","STUB",
+        "DROP","KILL","SYNC","FILE","MAIL","LINK","SITE","KEYS"
+      ]],
+      ["en", "cyber", 4, 3, [
+        "DDOS","MITM","CSRF","SSRF","IDOR","SQLI","SAML","NTLM","RBAC","ABAC",
+        "CIDR","MDNS","TFTP","IGMP","OSPF","RARP","NIST","CVSS","CISA","RECV",
+        "SOCK","SINK","ZERO","HONE"
+      ]],
+      ["en", "cyber", 4, 4, [
+        "SIEM","SOAR","ASLR","XSRF","UEBA","PKCS","OCSP","HSTS","CORS","DKIM",
+        "IPMI","SNAT","DNAT","ECDH","HMAC","HKDF","SPKI","PKIX","XMPP","SSDP"
+      ]],
+      ["en", "cyber", 4, 5, [
+        "NSEC","TSIG","AXFR","IXFR","SMEP","SMAP","EBPF","JTAG","UART","MMIO",
+        "RASP","SAST","DAST","IAST","SBOM","CSPM","CWPP","ZTNA"
+      ]],
+
+      ["en", "cyber", 5, 1, [
+        "CYBER","GUARD","BLOCK","TRUST","LOGIN","LOGON","ADMIN","GUEST","ALERT",
+        "TRACE","VAULT","FRAUD","STEAL","THIEF","CRIME","ALARM","CLOUD","TOKEN",
+        "VIRUS","PATCH","WATCH","OWNER","CHECK","ALLOW","CLOSE","ERROR","CRASH",
+        "RESET","RETRY","EMAIL","INBOX","BADGE","SCOPE","LOCAL","ENTRY","LOCKS"
+      ]],
+      ["en", "cyber", 5, 2, [
+        "PROXY","AUDIT","SHELL","FLOOD","CLONE","DEBUG","FETCH","PROBE","QUEUE",
+        "RELAY","ROUTE","SCANS","SHARD","SIGNS","SNOOP","SWEEP","DECOY","ARMOR",
+        "CLOAK","LEAKY","RISKY","PORTS","NODES","HOSTS","USERS","FILES","LINKS",
+        "CODES","BYTES","CHIPS","SCAMS","LEAKS","RISKS","TRAPS","VIRAL","MODEM",
+        "CABLE","INDEX","STACK","AGENT","LAYER","KEYED","FRAME","NOISE","CRYPT",
+        "CRACK"
+      ]],
+      ["en", "cyber", 5, 3, [
+        "PHISH","SPOOF","SNIFF","RECON","PIVOT","EXFIL","BRUTE","FORGE","SALTS",
+        "WORMS","FAULT","HTTPS","IPSEC","DMARC","ECDSA","OAUTH","SIGMA","SNORT",
+        "OSINT","MITRE","OWASP","PWNED","LOCKY","DUMPS","PIPES","FORKS","HEAPS",
+        "HOOKS","STUBS","FUZZY"
+      ]],
+      ["en", "cyber", 5, 4, [
+        "NONCE","TAINT","CHMOD","CHOWN","REKEY","OPSEC","WHOIS","XAUTH","SCAPY",
+        "SHAKE","ARGON","PAKES","SYBIL","SMURF","BEAST","DROWN","FREAK","KASLR",
+        "KASAN","UBSAN","AFLPP","HONEY","HEXED","CWEID","DOSER"
+      ]],
+      ["en", "cyber", 5, 5, [
+        "UMASK","SUIDS","SGIDS","SNARK","STARK","PLONK","KYBER","SABER","FRODO",
+        "SPECK","SIMON","SALSA","KEXEC","KMODS","SYSRQ","IOCTL","FCNTL","PRCTL",
+        "KPROB","UPROB","XARGS"
+      ]],
+
+      // ---------------- English: Food ----------------
+      ["en", "food", 4, 1, [
+        "CAKE","MILK","RICE","SOUP","FISH","EGGS","MEAT","PEAR","PLUM","CORN",
+        "LIME","SALT","DISH","BOWL","FORK","OVEN","COOK","BAKE","BOIL","CHOP",
+        "BITE","MEAL","FOOD","SODA","PEAS","NUTS","FIGS","OATS","PORK","BEEF",
+        "LAMB","DUCK","BUNS","PITA","TACO","CHIP","TART","PIES","ROLL","LOAF",
+        "STEW","MINT","SOUR","DRIP","POUR","STIR","MELT","HEAT","COLD","WARM",
+        "SOFT","HARD","RIPE","FULL","RICH","PURE","MAIN","SIDE","MENU","CHEF",
+        "CAFE","SHOP","CANS","JARS","PANS","POTS","CUPS","MUGS","TRAY","WRAP",
+        "KIWI","DATE","BEAN","TUNA","CRAB","YOLK","FLAN","ICED","BARS","PUFF"
+      ]],
+      ["en", "food", 4, 2, [
+        "KALE","HERB","TOFU","HASH","BREW","DILL","SAGE","DELI","MART","CLAM",
+        "LEEK","VEAL","GOAT","DEER","HENS","RIBS","HAMS","SPUD","ROOT","STEM",
+        "LEAF","PEEL","SKIN","BONE","MALT","BRAN","MAYO","TOTS","CONE","GUMS",
+        "CUBE","DROP","SEED","COCO","WINE","BEER","BINS","LIDS","MASH","WHIP",
+        "SEAR","DICE","CHOW","GRUB","TUCK","CHAI","NAAN","ROTI","DAAL","PLUM",
+        "PEAR","SOUR","TART","SALT","MILK","RICE","CORN","BEEF","PORK","LAMB"
+      ]],
+      ["en", "food", 4, 3, ["MISO","CURD","OKRA","GHEE","FETA","ZEST","TANG","RIND","PULP","GRIT"]],
+      ["en", "food", 4, 4, ["ROUX","ORZO","BRIE","WHEY","SAGO","KELP","TARO","LARD"]],
+      ["en", "food", 4, 5, ["YUZU","TEFF","SUET","MACE","EDAM","SABA","AGAR"]],
+
+      ["en", "food", 5, 1, [
+        "APPLE","BREAD","PIZZA","SUGAR","MANGO","PASTA","SALAD","BERRY","GRAPE","HONEY",
+        "LEMON","MELON","PEACH","TOAST","SAUCE","DONUT","CANDY","JELLY","JUICE","WATER",
+        "COCOA","CREAM","SWEET","SALTY","SPICY","TASTY","FRESH","FRUIT","LUNCH","FEAST",
+        "SNACK","SERVE","SLICE","SCOOP","SPOON","PLATE","KNIFE","GLASS","STOVE","GRILL",
+        "ROAST","STEAM","BLEND","WHISK","BOWLS","FORKS","CHIPS","FRIES","STEAK","BACON",
+        "WINGS","GRAVY","SYRUP","CRUST","DOUGH","FLOUR","WHEAT","GRAIN","BEANS","PEARS",
+        "PLUMS","DATES","LIMES","KIWIS","ONION","CHILI","OLIVE","SEEDS","CAKES","ROLLS",
+        "SOUPS","STEWS","MEALS","FOODS","BITES","DRINK","SHAKE","TASTE","SMELL","DINER"
+      ]],
+      ["en", "food", 5, 2, [
+        "BASIL","SPICE","HERBS","GUAVA","PRUNE","BAGEL","TACOS","CURRY","RAMEN","SUSHI",
+        "KEBAB","TARTS","CRUMB","YEAST","CORNS","TROUT","PERCH","SQUID","CLAMS","CRABS",
+        "STOCK","GLAZE","ICING","FUDGE","MAPLE","CIDER","LATTE","MOCHA","PUNCH","TONIC",
+        "FRIED","BAKED","DRIED","CHILL","PLUMP","JUICY","CRISP","CHEWY","ZESTY","TANGY",
+        "NUTTY","FATTY","MEATY","HERBY","MINTY","PESTO","SALSA","NACHO","TREAT","BAKER",
+        "COOKS","CHEFS","OVENS","STRAW","APRON","DICED","SPICY","SWEET","SALTY","ROAST"
+      ]],
+      ["en", "food", 5, 3, [
+        "THYME","CUMIN","BROTH","SCONE","CREPE","CURED","MINCE","PUREE","BASTE","BROIL",
+        "GRATE","SHRED","LADLE","TONGS","AROMA","SAVOR"
+      ]],
+      ["en", "food", 5, 4, ["AIOLI","KEFIR","SUMAC","DASHI","MIRIN","PANKO","CHARD","ANISE","BRINE","GOUDA"]],
+      ["en", "food", 5, 5, ["KOMBU","MOREL","FARRO","QUARK","TEMPE","DUKKA","MATZO","DULSE","SWEDE"]],
+
+      // ---------------- English: AI ----------------
+      ["en", "ai", 4, 1, [
+        "DATA","TASK","CHAT","GOAL","CODE","TEST","MATH","PLAN","MIND","IDEA",
+        "FIND","READ","EDIT","DRAW","PLAY","HELP","WORK","FACT","WORD","TEXT",
+        "TALK","SHOW","MAKE","FAST","AUTO","REAL","TRUE","INFO","STEP","NEXT",
+        "LIST","SORT","LOOP","TYPE","SAVE","LOAD","SEND","CALL","LINK","VIEW",
+        "COPY","MOVE","SYNC","MODE","SIZE","TIME","WAIT","DONE","PASS","FAIL",
+        "TURN","PICK","SCAN","SKIP","JOIN","PAIR","PACK","LINE","NAME","SIGN",
+        "FORM","MARK","HINT","CLUE","QUIZ","EXAM","MAPS","BOOK","PAGE","NOTE"
+      ]],
+      ["en", "ai", 4, 2, [
+        "NODE","RULE","GRID","TREE","FLOW","EDGE","PATH","ZERO","UNIT","TERM",
+        "BASE","CORE","RATE","RUNS","CLIP","ZOOM","CROP","PLOT","BINS","CELL",
+        "ROWS","COLS","KEYS","VALS","BITS","BYTE","CHIP","DISK","APPS","BOTS",
+        "TOOL","GEAR","WIRE","WAVE","TONE","ECHO","PING","MENU","CARD","ITEM",
+        "MEMO","NEWS","FEED","POST","VOTE","STAR","LIKE","WANT","NEED","KNOW",
+        "FEEL","HEAR","SEEN","LOOK","EYES","FACE","HAND","BODY","SELF","TEAM",
+        "CLUB","HOME","CITY","DATA","CODE","TASK","CHAT","TEST","MATH","GOAL"
+      ]],
+      ["en", "ai", 4, 3, ["LOSS","BIAS","NORM","TUNE","EVAL","HEAD","RANK","POOL","FLAG","SEED"]],
+      ["en", "ai", 4, 4, ["RELU","LSTM","LORA","MCTS","ARGS","SFTX","PPOX"]],
+      ["en", "ai", 4, 5, ["ELBO","GELU","BFGS","ROPE","HESS","KLDV"]],
+
+      ["en", "ai", 5, 1, [
+        "MODEL","TRAIN","ROBOT","BRAIN","SMART","LEARN","THINK","INPUT","VOICE","IMAGE",
+        "WORDS","SENSE","LOGIC","GRAPH","QUERY","INDEX","STACK","AGENT","LAYER","LABEL",
+        "SCORE","BUILD","WRITE","SPEAK","CHECK","SOLVE","GUESS","MATCH","COUNT","POWER",
+        "SPEED","VALUE","ORDER","GROUP","CLASS","TYPES","TASKS","GOALS","PLANS","IDEAS",
+        "FACTS","RULES","NODES","EDGES","TREES","GRIDS","LISTS","ITEMS","TOOLS","CHIPS",
+        "BYTES","CODES","TESTS","CHATS","NOTES","BOOKS","PAGES","CARDS","TEXTS","AUDIO",
+        "VIDEO","PHOTO","SOUND","MUSIC","COLOR","SHAPE","LINES","CURVE","POINT","DEPTH",
+        "WIDTH","ANGLE","ROUND","EQUAL","MINUS","TIMES","DIGIT","CHART","TABLE","SCALE"
+      ]],
+      ["en", "ai", 5, 2, [
+        "FIELD","RANGE","LIMIT","MERGE","CLEAN","RESET","START","BEGIN","PAUSE","PRINT",
+        "STORE","CLOUD","DRIVE","FLASH","CLOCK","TIMER","TOUCH","CLICK","SWIPE","PRESS",
+        "SHIFT","SPACE","ENTER","ERROR","ALERT","WRONG","RIGHT","FALSE","EXACT","CLEAR",
+        "PLAIN","SHORT","QUICK","HUMAN","WORLD","FOCUS","SKILL","STUDY","TEACH","GUIDE",
+        "COACH","TUTOR","HELPS","WORKS","PLAYS","READS","KNOWS","SHOWS","FINDS","MAKES",
+        "LOOKS","HEARS","FEELS","GIVES","TAKES","TURNS","MOVES","SIGNS","MARKS","PICKS",
+        "SORTS","RANKS","RATES","CYCLE","STAGE","LEVEL","ENTRY","REPLY","DRAFT","TOPIC",
+        "TITLE","MODEL","TRAIN","SMART","LEARN","THINK","INPUT","VOICE","IMAGE","LOGIC"
+      ]],
+      ["en", "ai", 5, 3, [
+        "BATCH","EPOCH","EMBED","NOISE","DENSE","BOOST","ALIGN","CHAIN","OPTIC","NORMS",
+        "SPLIT","RATIO","CACHE","PARSE","FETCH","FRAME","PIXEL","TREND","PHASE"
+      ]],
+      ["en", "ai", 5, 4, ["LOGIT","PRUNE","DRIFT","GATED","QUANT","SHARD","RIDGE","SIGMA","BASIS","PRIOR","BAYES","ATTEN"]],
+      ["en", "ai", 5, 5, ["EIGEN","NABLA","LASSO","ARITY","ROUGE","BLEUS","ADAMW","SWISH","MONAD"]],
+
+      // ---------------- Roman Urdu: Cybersecurity ----------------
+      ["ur", "cyber", 4, 1, [
+        "TALA","CHOR","RAAZ","BAND","JAAL","DARR","KHOF","ROKO","BACH","SHAK",
+        "CHUP","LOOT","THAG","DAKU","WAAR","DHAL","JANG","GHER","BHED","KHOJ",
+        "HIFZ","JALI","NAQL","SAZA","HUKM","PATA","NAAM","SACH","ASAL","SAFA"
+      ]],
+      ["ur", "cyber", 4, 2, [
+        "ROKA","TOOT","TORA","KAAT","DAKA","TEER","FAUJ","DAGA","ZABT","RADD",
+        "QABZ","MUHR","ADOO","SIPA","ITLA","AMAN","SURA","JHOT","KHAM","RAAZ",
+        "TALA","CHOR","JAAL","SHAK","THAG","DAKU","DHAL","BHED","KHOJ","HIFZ"
+      ]],
+      ["ur", "cyber", 4, 3, [
+        "BHED","KHOJ","HUKM","HIFZ","JHOT","JALI","NAQL","SAZA","DAGA","ZABT",
+        "RADD","QABZ","MUHR","ADOO","SIPA","ITLA","AMAN","SURA","GHAO","DAKA"
+      ]],
+      ["ur", "cyber", 4, 4, [
+        "ZABT","QABZ","MUHR","ADOO","SIPA","DAGA","RADD","HIFZ","BHED","JALI"
+      ]],
+      ["ur", "cyber", 4, 5, [
+        "ITLA","AMAN","SURA","GHAO","FAIS","MUHR","ADOO","QABZ"
+      ]],
+
+      ["ur", "cyber", 5, 1, [
+        "CHABI","CHORI","PEHRA","DHOKA","HAMLA","JAALI","CHUPA","JHOOT","SACHA",
+        "NAZAR","BACHA","ROKNA","THAGI","LOOTA","PAKRA","PAKRO","SHUBA","TAQAT",
+        "PHANS","SHAKK","DAKOO","CHURA","THAGO","KHULA","GALAT","THEEK","KHAAS",
+        "RAKHO","CHHOR","GHERA"
+      ]],
+      ["ur", "cyber", 5, 2, [
+        "NAQAB","PARDA","JANCH","SAZIS","DURST","HUKUM","KHAUF","ZAMIR","AGAAH",
+        "ITLAA","DIFAA","FIDYA","FARZI","MUHIM","AUZAR","AALAT","JAACH","SABOT",
+        "SAZAA","PAKAD","CHORI","DHOKA","HAMLA","PEHRA","CHABI","JAALI","THAGI",
+        "DAKOO","SHUBA","ROKNA"
+      ]],
+      ["ur", "cyber", 5, 3, [
+        "NAQAB","PARDA","JANCH","SAZIS","DURST","HUKUM","KHAUF","ZAMIR","AGAAH",
+        "ITLAA","JAACH","SAZAA","SABOT","CHURA","THAGO","PAKAD"
+      ]],
+      ["ur", "cyber", 5, 4, [
+        "DIFAA","FIDYA","FARZI","MUQAM","MUHIM","AUZAR","AALAT","SABOT","ZAMIR",
+        "ITLAA"
+      ]],
+      ["ur", "cyber", 5, 5, [
+        "KHOOJ","TAWAN","INKAR","DAGHA","AARZI","FIDYA","MUHIM","DIFAA"
+      ]],
+
+      // ---------------- Roman Urdu: Food ----------------
+      ["ur", "food", 4, 1, [
+        "ROTI","DAAL","NAAN","CHAI","ALOO","GHEE","PANI","AATA","ATTA","KELA",
+        "SAIB","SEEB","DUDH","DAHI","SAAG","PURI","PYAZ","KAJU","TAWA","LOKI",
+        "TORI","KADU","MUNG","TALA","BAIR","MOTA","GARM","KHAO","PIYO","PAKA",
+        "TAZA","BASI","SUKH","GILA","PHAL","SUBZ","RAAS","BHAO","GOOR","GURR",
+        "MURG","ANDA","MAHI","LOTA","THAL","SOJI","AALU","GOLI","KHIR","BHAT",
+        "DANA","PAAN","SWAD","MAZE","TAAM","KOLA","DEEG","CHOL","SHAD","CHAK"
+      ]],
+      ["ur", "food", 4, 2, [
+        "BAAL","GOLA","ROZA","SEHR","KHAT","SANA","KALA","NILA","MELA","PILA",
+        "TILA","BELA","RELA","JALA","DALA","ROTI","DAAL","NAAN","CHAI","ALOO",
+        "GHEE","PANI","AATA","KELA","SAIB","DUDH","DAHI","SAAG","PURI","PYAZ",
+        "KAJU","TAWA","LOKI","TORI","KADU","MUNG","TALA","BAIR","MOTA","GARM",
+        "KHAO","PIYO","PAKA","TAZA","BASI","SUKH","GILA","PHAL","SUBZ","RAAS"
+      ]],
+      ["ur", "food", 4, 3, ["ZIRA","MAWA","DALI","BHUN","KHAS","SAMA","BHOJ"]],
+      ["ur", "food", 4, 4, ["SAUF","PEDA","SIRA","BHUR","SEER","TORA"]],
+      ["ur", "food", 4, 5, ["MOTH","SEVI","URAD","RARA","KHOR"]],
+
+      ["ur", "food", 5, 1, [
+        "KHEER","KORMA","CHANA","LASSI","HALWA","RAITA","SABZI","ACHAR","PULAO","KEEMA",
+        "KABAB","KOFTA","KULFI","TIKKA","KARAI","SHAHI","MIRCH","HALDI","ZEERA","ADRAK",
+        "PALAK","MATAR","GOBHI","GAJAR","MOOLI","KADDU","SOOJI","BARFI","LADDU","NAMAK",
+        "PAPAD","BADAM","PISTA","ANJIR","JAMUN","LAUKI","BHAJI","POORI","DOODH","MITHA",
+        "KHATA","GARAM","THAND","CHOTA","TAZAH","PIYAZ","CHINI","GOSHT","ANDAY","THALI",
+        "PYALA","CHURI","PARAT","MATKA","BHOOK","PYAAS","PYASA","KHANA","PEENA","CHAKH"
+      ]],
+      ["ur", "food", 5, 2, [
+        "UBALA","BHUNA","PAKKA","KACHA","TAZGI","SARAD","BARRA","SHEHD","SHAKR","DAWAT",
+        "GLAAS","KATOR","KULHA","BAKAR","IFTAR","SAHRI","ROZAY","ANAAR","CHULA","CHOLA",
+        "CHURA","BHURA","KHEER","KORMA","CHANA","LASSI","HALWA","RAITA","SABZI","ACHAR",
+        "PULAO","KEEMA","KABAB","KOFTA","KULFI","TIKKA","KARAI","SHAHI","MIRCH","HALDI",
+        "PALAK","MATAR","GOBHI","GAJAR","MOOLI","KADDU","SOOJI","BARFI","LADDU","NAMAK"
+      ]],
+      ["ur", "food", 5, 3, ["METHI","BESAN","SAUNF","TADKA","TARKA","DALIA","KHOYA","RABRI","SEWAI","KADAI","LAUNG","MAIDA","SARSO"]],
+      ["ur", "food", 5, 4, ["SAJJI","FALSA","SATTU","ARVEE","TINDY","CHIKU","SHEER","ZAIKA","MASOR","BHUJA"]],
+      ["ur", "food", 5, 5, ["JATRI","HARAR","PALLA","MISHR","KHURD","SARSA"]],
+
+      // ---------------- Roman Urdu: AI ----------------
+      ["ur", "ai", 4, 1, [
+        "SOCH","YAAD","LAFZ","AQAL","ILAM","SIKH","JAAN","BAAT","SAHI","KAAM",
+        "NAAM","PATA","WAQT","RANG","ROOP","BOLO","SUNO","DEKH","PARH","LIKH",
+        "SAAF","TEZZ","NAYA","PURA","BADA","KUCH","BOHT","KAFI","SARE","SADA",
+        "ASAL","JODA","BATA","MILI","LAGA","HOTA","JATA","AATA","GAYA","DIYA",
+        "LIYA","KIYA","RAHA","WAHI","YEHI","DOST","GURU","RAAT","SHAM","SUBH",
+        "SAAL","DANA","HISS","GINO","JODO","TORO","NAAP","TEZI","ASLI","FAHM"
+      ]],
+      ["ur", "ai", 4, 2, [
+        "TAAL","BOLA","KHOJ","CHAL","RUKA","SOCH","YAAD","LAFZ","AQAL","ILAM",
+        "SIKH","JAAN","BAAT","SAHI","KAAM","NAAM","PATA","WAQT","RANG","ROOP",
+        "BOLO","SUNO","DEKH","PARH","LIKH","SAAF","NAYA","PURA","BADA","KUCH",
+        "BOHT","KAFI","SARE","SADA","ASAL","JODA","BATA","MILI","LAGA","HOTA",
+        "JATA","AATA","GAYA","DIYA","LIYA","KIYA","RAHA","WAHI","YEHI","DOST"
+      ]],
+      ["ur", "ai", 4, 3, ["HARF","GHOR","TARZ","DARS","SIRA","FARQ","GOUR","FIKR","RAAY","SHAK"]],
+      ["ur", "ai", 4, 4, ["RUKH","QADR","NAQL","QARI","SAMI","ILMI"]],
+      ["ur", "ai", 4, 5, ["AQLI","FAAL","MANT","ZIHN","QAYS"]],
+
+      ["ur", "ai", 5, 1, [
+        "DIMAG","SAWAL","JAWAB","AWAAZ","ZEHAN","HISAB","WAZAN","MISAL","SOCHA","SIKHA",
+        "JAANA","SAMJH","DEKHA","BOLNA","FIKAR","CHALA","ZEHIN","LIKHO","PARHO","SIKHO",
+        "SOCHO","BATAO","SUNAO","DIKHA","POOCH","KAHNA","SUNNA","BHEJO","MILAO","BANAO",
+        "BADLO","MITAO","RAKHO","NIKAL","CHUNO","TOLNA","NAAPA","NAYAA","NAQLI","SACHI",
+        "SAHEE","GHALT","DHIMA","AASAN","SAADA","KHAAS","WAJAH","SABAB","HISSA","SABAQ",
+        "SHAKL","RANGI","USOOL","ASOOL","MAANA","MURAD","QISAM","GINTI","TUKKA","QAIDA"
+      ]],
+      ["ur", "ai", 5, 2, [
+        "HUKUM","GHOUR","SAFAT","BEHTR","RAFTA","MUSHK","NAZAR","TADAB","TARIQ","ZIHAN",
+        "DIMAG","SAWAL","JAWAB","AWAAZ","ZEHAN","HISAB","WAZAN","MISAL","SOCHA","SIKHA",
+        "JAANA","SAMJH","DEKHA","BOLNA","FIKAR","CHALA","ZEHIN","LIKHO","PARHO","SIKHO",
+        "SOCHO","BATAO","SUNAO","DIKHA","POOCH","KAHNA","SUNNA","BHEJO","MILAO","BANAO",
+        "BADLO","MITAO","RAKHO","NIKAL","CHUNO","AASAN","SAADA","WAJAH","SABAB","HISSA"
+      ]],
+      ["ur", "ai", 5, 3, ["MASHQ","ANDAZ","NAQSH","LAFZI","DURST","NAQAL","RAAYE","SHAUR","SABAQ"]],
+      ["ur", "ai", 5, 4, ["QAYAS","ZAHIN","DARJA","QABIL","TAMIZ","QADAR","MAQUL","DANAI","ZEHNI"]],
+      ["ur", "ai", 5, 5, ["FAHEM","TADAD","SHARH","FEHAM","QATAA","MUJAZ","MAQOL","SHUUR"]]
+    ];
+
+    // Build deduplicated, strictly validated WORDS array of 4- and 5-letter entries
+    const WORDS = (() => {
+      const out = [];
+      const seen = new Set();
+      for (let i = 0; i < RAW_WORD_GROUPS.length; i++) {
+        const [lang, cat, len, diff, list] = RAW_WORD_GROUPS[i];
+        for (let j = 0; j < list.length; j++) {
+          const w = list[j];
+          if (!w || w.length !== len || !/^[A-Z]+$/.test(w)) continue;
+          const key = `${lang}:${cat}:${len}:${diff}:${w}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({ w, lang, cat, len, diff });
+        }
+      }
+      return out;
+    })();
+
+    /* ============================================================
+       STATE (session-only; no localStorage)
+       ============================================================ */
+    const state = {
+      screen: "setup",
+      status: "playing", // "playing" | "won" | "lost"
+      lastChoices: {
+        language: CONFIG.defaultLanguage,
+        category: CONFIG.defaultCategory,
+        wordLength: CONFIG.defaultWordLength,
+        difficulty: CONFIG.defaultDifficulty,
+        tries: CONFIG.defaultTries
+      },
+      language: CONFIG.defaultLanguage,
+      category: CONFIG.defaultCategory,
+      wordLength: CONFIG.defaultWordLength,
+      difficulty: CONFIG.defaultDifficulty,
+      tries: CONFIG.defaultTries,
+      target: "",
+      guesses: [],
+      scores: [],
+      currentGuess: "",
+      keyColors: {},
+      hintUsed: false,
+      guideOpen: false,
+      selectedDemoIndex: 0,
+      isAnimating: false,
+      stats: {
+        played: 0,
+        wins: 0,
+        streak: 0
+      }
+    };
+
+    let feedbackTimer = null;
+
+    const GUIDE_DEMO = [
+      { ch: "O", cls: "y", text: "Position 1 (O): Yellow — ROBOT has a leftover O in position 4, so this copy is in the wrong spot." },
+      { ch: "O", cls: "g", text: "Position 2 (O): Green — exact match! Position 2 of ROBOT is O, so this uses up one target O." },
+      { ch: "Z", cls: "r", text: "Position 3 (Z): Red — there is no Z anywhere in ROBOT." },
+      { ch: "E", cls: "r", text: "Position 4 (E): Red — there is no E anywhere in ROBOT." },
+      { ch: "S", cls: "r", text: "Position 5 (S): Red — there is no S anywhere in ROBOT." }
+    ];
+
+    /* ============================================================
+       DOM REFERENCES
+       ============================================================ */
+    const elements = {
+      backBtn: document.getElementById("back-btn"),
+      hintBtn: document.getElementById("hint-btn"),
+      hintBtnLabel: document.getElementById("hint-btn-label"),
+      gameGuideBtn: document.getElementById("game-guide-btn"),
+      setupGuideBtn: document.getElementById("setup-guide-btn"),
+      setupScreen: document.getElementById("setup-screen"),
+      langOptions: document.getElementById("lang-options"),
+      catOptions: document.getElementById("cat-options"),
+      wordLengthOptions: document.getElementById("word-length-options"),
+      diffOptions: document.getElementById("diff-options"),
+      triesOptions: document.getElementById("tries-options"),
+      setupError: document.getElementById("setup-error"),
+      startBtn: document.getElementById("start-btn"),
+      gameScreen: document.getElementById("game-screen"),
+      roundMeta: document.getElementById("round-meta"),
+      boardZone: document.getElementById("board-zone"),
+      gridScroll: document.getElementById("grid-scroll"),
+      scrollCue: document.getElementById("scroll-cue"),
+      feedbackText: document.getElementById("feedback-text"),
+      grid: document.getElementById("grid"),
+      hintLine: document.getElementById("hint-line"),
+      mobileInput: document.getElementById("mobile-input"),
+      keyboard: document.getElementById("keyboard"),
+      guideOverlay: document.getElementById("guide-overlay"),
+      guideCloseX: document.getElementById("guide-close-x"),
+      guideCloseBtn: document.getElementById("guide-close-btn"),
+      setupDemoTiles: document.getElementById("setup-demo-tiles"),
+      setupDemoExplain: document.getElementById("setup-demo-explain"),
+      modalDemoTiles: document.getElementById("modal-demo-tiles"),
+      modalDemoExplain: document.getElementById("modal-demo-explain"),
+      endOverlay: document.getElementById("end-overlay"),
+      endTitle: document.getElementById("end-title"),
+      endDetail: document.getElementById("end-detail"),
+      statPlayed: document.getElementById("stat-played"),
+      statWins: document.getElementById("stat-wins"),
+      statStreak: document.getElementById("stat-streak"),
+      playAgainBtn: document.getElementById("play-again-btn")
+    };
+
+    /* ============================================================
+       PURE GAME LOGIC (scoring, pools, validation, keyboard state)
+       ============================================================ */
+
+    /**
+     * Pure function that scores a guess against a target word.
+     * Marks exact matches ("green") first, then remaining letters in the wrong
+     * position ("yellow") up to the leftover count in target, then "red".
+     *
+     * Example 1 (duplicate letters):
+     *   scoreGuess("OOZES", "ROBOT")
+     *   => ["yellow", "green", "red", "red", "red"]
+     *
+     * Example 2 (exact match):
+     *   scoreGuess("APPLE", "APPLE")
+     *   => ["green", "green", "green", "green", "green"]
+     */
+    function scoreGuess(guess, target) {
+      const g = guess.toUpperCase();
+      const t = target.toUpperCase();
+      const result = new Array(g.length).fill("red");
+      const remaining = {};
+
+      // Pass 1: mark greens and count leftover target letters
+      for (let i = 0; i < g.length; i++) {
+        if (g[i] === t[i]) {
+          result[i] = "green";
+        } else {
+          remaining[t[i]] = (remaining[t[i]] || 0) + 1;
+        }
+      }
+
+      // Pass 2: mark yellows using leftover target letter counts
+      for (let i = 0; i < g.length; i++) {
+        if (result[i] === "green") continue;
+        const ch = g[i];
+        if (remaining[ch] > 0) {
+          result[i] = "yellow";
+          remaining[ch] -= 1;
+        }
+      }
+
+      return result;
+    }
+
+    function getMatchingPool(language, category, wordLength, difficulty) {
+      return WORDS.filter((entry) => {
+        if (entry.lang !== language) return false;
+        if (entry.len !== wordLength) return false;
+        if (entry.diff !== difficulty) return false;
+        if (category !== "random" && entry.cat !== category) return false;
+        return true;
+      });
+    }
+
+    function getLanguageWordSet(language, wordLength) {
+      const set = new Set();
+      for (let i = 0; i < WORDS.length; i++) {
+        const entry = WORDS[i];
+        if (entry.lang === language && entry.len === wordLength) {
+          set.add(entry.w);
+        }
+      }
+      return set;
+    }
+
+    function isValidGuess(guess, language, wordLength) {
+      const clean = guess.toUpperCase();
+      if (clean.length !== wordLength) return false;
+      const validSet = getLanguageWordSet(language, wordLength);
+      return validSet.has(clean);
+    }
+
+    function getDifficultyConfig(diffId) {
+      return CONFIG.difficulties.find((d) => d.id === diffId) || CONFIG.difficulties[0];
+    }
+
+    function mergeKeyboardColors(existingColors, guess, rowScore) {
+      const rank = { red: 1, yellow: 2, green: 3 };
+      const next = Object.assign({}, existingColors);
+      for (let i = 0; i < guess.length; i++) {
+        const letter = guess[i];
+        const status = rowScore[i];
+        const prev = next[letter];
+        if (!prev || rank[status] > rank[prev]) {
+          next[letter] = status;
+        }
+      }
+      return next;
+    }
+
+    function prefersReducedMotion() {
+      return (
+        typeof window !== "undefined" &&
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
+    }
+
+    function calculateGridDimensions(cols, rows, availableWidth, availableHeight) {
+      const isPhone = window.innerWidth < CONFIG.phoneBreakpointPx;
+      const gap = CONFIG.tileGapPx;
+      const maxTile = isPhone ? CONFIG.maxTileSizePhone : CONFIG.maxTileSizeDesktop;
+      const padX = isPhone ? 24 : 40;
+      const padY = 10;
+
+      // Never shrink tiles below a comfortable 6-row size; extra rows (7–10)
+      // stay full-sized inside the scrollable grid container.
+      const heightBasisRows = Math.min(rows, 6);
+      const usableW = Math.max(160, availableWidth - padX);
+      const usableH = Math.max(160, availableHeight - padY);
+
+      const tileByWidth = Math.floor((usableW - gap * (cols - 1)) / cols);
+      const tileByHeight = Math.floor((usableH - gap * (heightBasisRows - 1)) / heightBasisRows);
+
+      const minComfort = isPhone ? 52 : 60;
+      const tileSize = Math.max(
+        CONFIG.minTileSize,
+        Math.min(maxTile, Math.max(minComfort, Math.min(tileByWidth, tileByHeight)), tileByWidth)
+      );
+
+      const maxFit = Math.floor(tileSize * 0.64);
+      const fontSize = Math.max(18, Math.min(maxFit, Math.floor(tileSize * 0.52)));
+
+      return { tileSize, fontSize, gap };
+    }
+
+    function isTouchDevice() {
+      return (
+        typeof window !== "undefined" &&
+        window.matchMedia &&
+        window.matchMedia("(pointer: coarse)").matches
+      );
+    }
+
+    function focusMobileInputIfTouch() {
+      if (!isTouchDevice()) return;
+      if (state.screen !== "game" || state.status !== "playing") return;
+      resetMobileInput();
+      if (elements.mobileInput && typeof elements.mobileInput.focus === "function") {
+        elements.mobileInput.focus({ preventScroll: true });
+      }
+    }
+
+    function blurMobileInput() {
+      if (elements.mobileInput && typeof elements.mobileInput.blur === "function") {
+        elements.mobileInput.blur();
+      }
+    }
+
+    /* ============================================================
+       GAME ACTIONS (connects logic with rendering)
+       ============================================================ */
+    function clearSetupError() {
+      elements.setupError.textContent = "";
+      elements.setupError.classList.add("hidden");
+    }
+
+    function showSetupError(message) {
+      elements.setupError.textContent = message;
+      elements.setupError.classList.remove("hidden");
+    }
+
+    function startGame() {
+      const choices = state.lastChoices;
+      const pool = getMatchingPool(
+        choices.language,
+        choices.category,
+        choices.wordLength,
+        choices.difficulty
+      );
+
+      if (pool.length === 0) {
+        showSetupError("No words for these settings yet");
+        return;
+      }
+
+      clearSetupError();
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.language = choices.language;
+      state.category = choices.category;
+      state.wordLength = choices.wordLength;
+      state.difficulty = choices.difficulty;
+      state.tries = choices.tries;
+      state.target = chosen.w;
+      state.guesses = [];
+      state.scores = [];
+      state.currentGuess = "";
+      state.keyColors = {};
+      state.hintUsed = false;
+      state.status = "playing";
+      state.isAnimating = false;
+      state.screen = "game";
+
+      hideFeedback();
+      renderView();
+      renderHintLine();
+      renderGrid();
+      renderKeyboard();
+      updateGridScale();
+      if (elements.gridScroll) {
+        elements.gridScroll.scrollTop = 0;
+      }
+    }
+
+    function scrollActiveRowIntoView(behavior) {
+      if (!elements.gridScroll) return;
+      const activeRow = getActiveRowIndex();
+      if (activeRow === -1) return;
+      const row = elements.grid.querySelector(`.grid-row[data-row="${activeRow}"]`);
+      if (!row || typeof row.scrollIntoView !== "function") return;
+      row.scrollIntoView({
+        block: "nearest",
+        behavior: prefersReducedMotion() ? "auto" : (behavior || "smooth")
+      });
+    }
+
+    function returnToSetup() {
+      if (state.isAnimating) return;
+      blurMobileInput();
+      state.screen = "setup";
+      state.status = "playing";
+      state.hintUsed = false;
+      hideFeedback();
+      clearSetupError();
+      renderView();
+      renderSetupOptions();
+    }
+
+    function revealFirstLetterHint() {
+      if (state.screen !== "game" || state.status !== "playing" || state.hintUsed) return;
+      if (!state.target) return;
+      state.hintUsed = true;
+      renderHeaderControls();
+      showFeedback("First letter: " + state.target[0], true);
+    }
+
+    function getActiveRowIndex() {
+      if (state.status !== "playing") return -1;
+      if (state.guesses.length >= state.tries) return -1;
+      return state.guesses.length;
+    }
+
+    function addLetter(letter) {
+      if (state.screen !== "game" || state.status !== "playing" || state.isAnimating) return;
+      if (state.currentGuess.length >= state.wordLength) return;
+      state.currentGuess += letter.toUpperCase();
+      renderActiveRow();
+      scrollActiveRowIntoView("auto");
+    }
+
+    function removeLetter() {
+      if (state.screen !== "game" || state.status !== "playing" || state.isAnimating) return;
+      if (state.currentGuess.length === 0) return;
+      state.currentGuess = state.currentGuess.slice(0, -1);
+      renderActiveRow();
+      scrollActiveRowIntoView("auto");
+    }
+
+    function submitGuess() {
+      if (state.screen !== "game" || state.status !== "playing" || state.isAnimating) return;
+      if (state.currentGuess.length !== state.wordLength) return;
+
+      const guess = state.currentGuess;
+      const rowIndex = state.guesses.length;
+
+      if (CONFIG.strictWordList && !isValidGuess(guess, state.language, state.wordLength)) {
+        triggerInvalidShake(rowIndex, "Not in word list");
+        return;
+      }
+
+      const rowScore = scoreGuess(guess, state.target);
+      state.guesses.push(guess);
+      state.scores.push(rowScore);
+      state.currentGuess = "";
+
+      const reduced = prefersReducedMotion();
+      if (reduced) {
+        applyRowColors(rowIndex, rowScore);
+        finishRowReveal(guess, rowScore);
+        return;
+      }
+
+      state.isAnimating = true;
+      revealRowAnimated(rowIndex, rowScore, () => {
+        state.isAnimating = false;
+        finishRowReveal(guess, rowScore);
+      });
+    }
+
+    function finishRowReveal(guess, rowScore) {
+      const diffConfig = getDifficultyConfig(state.difficulty);
+      if (diffConfig.colorKeyboard) {
+        state.keyColors = mergeKeyboardColors(state.keyColors, guess, rowScore);
+        renderKeyboardColors();
+      }
+
+      const isWin = rowScore.every((s) => s === "green");
+      const isLoss = !isWin && state.guesses.length >= state.tries;
+
+      if (isWin) {
+        state.status = "won";
+        state.stats.played += 1;
+        state.stats.wins += 1;
+        state.stats.streak += 1;
+        blurMobileInput();
+        renderActiveRowHighlight();
+        renderHeaderControls();
+        renderKeyboardDisabledState();
+        renderEndPanel();
+      } else if (isLoss) {
+        state.status = "lost";
+        state.stats.played += 1;
+        state.stats.streak = 0;
+        blurMobileInput();
+        renderActiveRowHighlight();
+        renderHeaderControls();
+        renderKeyboardDisabledState();
+        renderEndPanel();
+      } else {
+        renderActiveRowHighlight();
+        scrollActiveRowIntoView("smooth");
+      }
+    }
+
+    /* ============================================================
+       RENDERING (DOM updates for setup, grid, keys, panels)
+       ============================================================ */
+    function renderOptionGroup(container, options, selectedValue, onSelect) {
+      container.innerHTML = "";
+      options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isSelected = opt.value === selectedValue;
+        btn.className = "option-btn" + (isSelected ? " selected" : "");
+        btn.textContent = opt.label;
+        btn.setAttribute("aria-pressed", String(isSelected));
+        btn.addEventListener("click", () => {
+          clearSetupError();
+          onSelect(opt.value);
+          renderSetupOptions();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderSetupOptions() {
+      renderOptionGroup(
+        elements.langOptions,
+        CONFIG.languages.map((l) => ({ value: l.id, label: l.label })),
+        state.lastChoices.language,
+        (val) => {
+          state.lastChoices.language = val;
+        }
+      );
+
+      renderOptionGroup(
+        elements.catOptions,
+        CONFIG.categories.map((c) => ({ value: c.id, label: c.label })),
+        state.lastChoices.category,
+        (val) => {
+          state.lastChoices.category = val;
+        }
+      );
+
+      renderOptionGroup(
+        elements.wordLengthOptions,
+        CONFIG.wordLengths.map((len) => ({ value: len, label: String(len) })),
+        state.lastChoices.wordLength,
+        (val) => {
+          state.lastChoices.wordLength = val;
+        }
+      );
+
+      renderOptionGroup(
+        elements.diffOptions,
+        CONFIG.difficulties.map((d) => ({ value: d.id, label: d.label })),
+        state.lastChoices.difficulty,
+        (val) => {
+          state.lastChoices.difficulty = val;
+        }
+      );
+
+      renderOptionGroup(
+        elements.triesOptions,
+        CONFIG.triesOptions.map((t) => ({ value: t, label: String(t) })),
+        state.lastChoices.tries,
+        (val) => {
+          state.lastChoices.tries = val;
+        }
+      );
+    }
+
+    function openGuide() {
+      blurMobileInput();
+      state.guideOpen = true;
+      renderGuideDemos();
+      elements.guideOverlay.classList.remove("hidden");
+    }
+
+    function closeGuide() {
+      state.guideOpen = false;
+      elements.guideOverlay.classList.add("hidden");
+    }
+
+    function renderGuideDemoTarget(container, explainEl) {
+      if (!container || !explainEl) return;
+      container.innerHTML = "";
+      GUIDE_DEMO.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "demo-tile " + item.cls + (state.selectedDemoIndex === idx ? " selected" : "");
+        btn.textContent = item.ch;
+        btn.setAttribute("aria-label", `Inspect letter ${item.ch} at position ${idx + 1}`);
+        btn.addEventListener("click", () => {
+          state.selectedDemoIndex = idx;
+          renderGuideDemos();
+        });
+        container.appendChild(btn);
+      });
+      explainEl.textContent = GUIDE_DEMO[state.selectedDemoIndex].text;
+    }
+
+    function renderGuideDemos() {
+      renderGuideDemoTarget(elements.setupDemoTiles, elements.setupDemoExplain);
+      renderGuideDemoTarget(elements.modalDemoTiles, elements.modalDemoExplain);
+    }
+
+    function renderRoundMeta() {
+      if (!elements.roundMeta) return;
+      const isPhone = window.innerWidth < CONFIG.phoneBreakpointPx;
+      const langObj = CONFIG.languages.find((l) => l.id === state.language);
+      const catObj = CONFIG.categories.find((c) => c.id === state.category);
+      const diffObj = getDifficultyConfig(state.difficulty);
+      const parts = [
+        { text: langObj ? langObj.label : state.language, strong: true },
+        { text: catObj ? catObj.label : state.category, strong: false },
+        { text: diffObj.label, strong: false },
+        { text: isPhone ? `${state.wordLength}L` : `${state.wordLength} letters`, strong: false },
+        { text: isPhone ? `${state.tries} tries` : `${state.tries} tries`, strong: false }
+      ];
+      elements.roundMeta.innerHTML = "";
+      parts.forEach((part, i) => {
+        if (i > 0) {
+          const sep = document.createElement("span");
+          sep.className = "meta-sep";
+          sep.setAttribute("aria-hidden", "true");
+          sep.textContent = "·";
+          elements.roundMeta.appendChild(sep);
+        }
+        const span = document.createElement("span");
+        span.className = part.strong ? "meta-text" : "";
+        span.textContent = part.text;
+        elements.roundMeta.appendChild(span);
+      });
+    }
+
+    function renderView() {
+      const isGame = state.screen === "game";
+      elements.setupScreen.classList.toggle("hidden", isGame);
+      elements.gameScreen.classList.toggle("hidden", !isGame);
+      elements.endOverlay.classList.toggle("hidden", !(isGame && state.status !== "playing"));
+      elements.guideOverlay.classList.toggle("hidden", !state.guideOpen);
+      if (isGame) {
+        renderRoundMeta();
+      }
+      renderHeaderControls();
+    }
+
+    function renderHeaderControls() {
+      const isPlaying = state.status === "playing";
+      elements.backBtn.disabled = !isPlaying;
+      elements.gameGuideBtn.disabled = !isPlaying;
+
+      if (state.hintUsed && state.target) {
+        if (elements.hintBtnLabel) {
+          elements.hintBtnLabel.textContent = "Starts: " + state.target[0];
+        }
+        elements.hintBtn.classList.add("hint-revealed");
+        elements.hintBtn.disabled = true;
+        elements.hintBtn.setAttribute("aria-label", "First letter is " + state.target[0]);
+      } else {
+        if (elements.hintBtnLabel) {
+          elements.hintBtnLabel.textContent = "Hint";
+        }
+        elements.hintBtn.classList.remove("hint-revealed");
+        elements.hintBtn.disabled = !isPlaying;
+        elements.hintBtn.setAttribute("aria-label", "Reveal first letter hint");
+      }
+    }
+
+    function renderHintLine() {
+      const diffConfig = getDifficultyConfig(state.difficulty);
+      elements.hintLine.textContent = CONFIG.hintText;
+      elements.hintLine.classList.toggle("hidden", !diffConfig.showHint);
+    }
+
+    function createTileElement(colIndex) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.setAttribute("role", "gridcell");
+      tile.dataset.col = String(colIndex);
+
+      const inner = document.createElement("div");
+      inner.className = "tile-inner";
+
+      const front = document.createElement("div");
+      front.className = "tile-front";
+
+      const back = document.createElement("div");
+      back.className = "tile-back";
+
+      inner.appendChild(front);
+      inner.appendChild(back);
+      tile.appendChild(inner);
+      return tile;
+    }
+
+    function renderGrid() {
+      elements.grid.innerHTML = "";
+      for (let r = 0; r < state.tries; r++) {
+        const row = document.createElement("div");
+        row.className = "grid-row";
+        row.setAttribute("role", "row");
+        row.dataset.row = String(r);
+
+        for (let c = 0; c < state.wordLength; c++) {
+          row.appendChild(createTileElement(c));
+        }
+
+        elements.grid.appendChild(row);
+      }
+      renderActiveRowHighlight();
+    }
+
+    function renderActiveRowHighlight() {
+      const activeRow = getActiveRowIndex();
+      const rows = elements.grid.querySelectorAll(".grid-row");
+      rows.forEach((row, r) => {
+        row.classList.toggle("active", r === activeRow);
+      });
+    }
+
+    function renderActiveRow() {
+      const activeRow = getActiveRowIndex();
+      if (activeRow === -1) return;
+      const row = elements.grid.querySelector(`.grid-row[data-row="${activeRow}"]`);
+      if (!row) return;
+      const tiles = row.querySelectorAll(".tile");
+      tiles.forEach((tile, c) => {
+        const ch = state.currentGuess[c] || "";
+        const front = tile.querySelector(".tile-front");
+        const back = tile.querySelector(".tile-back");
+        const prevCh = front ? front.textContent : "";
+        if (front) front.textContent = ch;
+        if (back) back.textContent = ch;
+        tile.classList.toggle("filled", ch !== "");
+        if (ch !== "" && ch !== prevCh && !prefersReducedMotion()) {
+          tile.classList.remove("pop");
+          void tile.offsetWidth;
+          tile.classList.add("pop");
+        } else if (ch === "") {
+          tile.classList.remove("pop");
+        }
+      });
+    }
+
+    function applyRowColors(rowIndex, rowScore) {
+      const row = elements.grid.querySelector(`.grid-row[data-row="${rowIndex}"]`);
+      if (!row) return;
+      const tiles = row.querySelectorAll(".tile");
+      tiles.forEach((tile, c) => {
+        const back = tile.querySelector(".tile-back");
+        if (back) {
+          back.classList.remove("state-green", "state-yellow", "state-red");
+          back.classList.add("state-" + rowScore[c]);
+        }
+        tile.classList.remove("filled", "pop");
+        tile.classList.add("flipped");
+      });
+    }
+
+    function revealRowAnimated(rowIndex, rowScore, onComplete) {
+      const row = elements.grid.querySelector(`.grid-row[data-row="${rowIndex}"]`);
+      if (!row) {
+        onComplete();
+        return;
+      }
+
+      const tiles = row.querySelectorAll(".tile");
+      const flipMs = CONFIG.flipDurationMs;
+      const delayMs = CONFIG.flipDelayMs;
+      const totalMs = (tiles.length - 1) * delayMs + flipMs;
+
+      // Pre-paint back face colors BEFORE the 3D flip starts so color appears
+      // on the exact frame each tile rotates past 90deg edge-on.
+      tiles.forEach((tile, c) => {
+        const inner = tile.querySelector(".tile-inner");
+        const back = tile.querySelector(".tile-back");
+        if (back) {
+          back.classList.remove("state-green", "state-yellow", "state-red");
+          back.classList.add("state-" + rowScore[c]);
+        }
+        if (inner) {
+          inner.style.transitionDelay = c * delayMs + "ms";
+        }
+        tile.classList.remove("filled", "pop");
+      });
+
+      // Trigger all staggered GPU flips on the next paint frame.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          tiles.forEach((tile) => {
+            tile.classList.add("flipped");
+          });
+        });
+      });
+
+      setTimeout(() => {
+        tiles.forEach((tile) => {
+          const inner = tile.querySelector(".tile-inner");
+          if (inner) inner.style.transitionDelay = "";
+        });
+        onComplete();
+      }, totalMs + 35);
+    }
+
+    function triggerInvalidShake(rowIndex, message) {
+      showFeedback(message, false);
+      if (prefersReducedMotion()) return;
+
+      const row = elements.grid.querySelector(`.grid-row[data-row="${rowIndex}"]`);
+      if (!row) return;
+      row.classList.remove("shaking");
+      void row.offsetWidth;
+      row.classList.add("shaking");
+      setTimeout(() => {
+        row.classList.remove("shaking");
+      }, CONFIG.shakeDurationMs);
+    }
+
+    function showFeedback(message, isHint) {
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      elements.feedbackText.textContent = message;
+      elements.feedbackText.classList.toggle("feedback-hint", Boolean(isHint));
+      elements.feedbackText.classList.remove("hidden");
+      feedbackTimer = setTimeout(hideFeedback, CONFIG.feedbackDurationMs);
+    }
+
+    function hideFeedback() {
+      if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+      }
+      elements.feedbackText.textContent = "";
+      elements.feedbackText.classList.remove("feedback-hint");
+      elements.feedbackText.classList.add("hidden");
+    }
+
+    function createBackspaceIcon() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "20");
+      svg.setAttribute("height", "20");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+
+      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      poly.setAttribute("points", "21 5 8 5 2 12 8 19 21 19 21 5");
+      const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      l1.setAttribute("x1", "11");
+      l1.setAttribute("y1", "9");
+      l1.setAttribute("x2", "17");
+      l1.setAttribute("y2", "15");
+      const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      l2.setAttribute("x1", "17");
+      l2.setAttribute("y1", "9");
+      l2.setAttribute("x2", "11");
+      l2.setAttribute("y2", "15");
+
+      svg.appendChild(poly);
+      svg.appendChild(l1);
+      svg.appendChild(l2);
+      return svg;
+    }
+
+    function renderKeyboard() {
+      elements.keyboard.innerHTML = "";
+      elements.keyboard.style.display = CONFIG.showOnScreenKeyboard ? "flex" : "none";
+      if (!CONFIG.showOnScreenKeyboard) return;
+      CONFIG.keyboardRows.forEach((rowKeys, rowIdx) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "kb-row";
+
+        if (rowIdx === 1) {
+          const leftSpacer = document.createElement("div");
+          leftSpacer.className = "kb-spacer";
+          rowEl.appendChild(leftSpacer);
+        }
+
+        rowKeys.forEach((keyId) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "key-btn";
+          btn.dataset.key = keyId;
+
+          if (keyId === "ENTER") {
+            btn.classList.add("key-wide");
+            btn.textContent = "ENTER";
+            btn.setAttribute("aria-label", "Enter");
+            btn.addEventListener("click", () => {
+              btn.blur();
+              submitGuess();
+            });
+          } else if (keyId === "BACK") {
+            btn.classList.add("key-wide");
+            btn.setAttribute("aria-label", "Backspace");
+            btn.appendChild(createBackspaceIcon());
+            btn.addEventListener("click", () => {
+              btn.blur();
+              removeLetter();
+            });
+          } else {
+            btn.textContent = keyId;
+            btn.setAttribute("aria-label", keyId);
+            btn.addEventListener("click", () => {
+              btn.blur();
+              addLetter(keyId);
+            });
+          }
+
+          rowEl.appendChild(btn);
+        });
+
+        if (rowIdx === 1) {
+          const rightSpacer = document.createElement("div");
+          rightSpacer.className = "kb-spacer";
+          rowEl.appendChild(rightSpacer);
+        }
+
+        elements.keyboard.appendChild(rowEl);
+      });
+
+      renderKeyboardColors();
+      renderKeyboardDisabledState();
+    }
+
+    function renderKeyboardColors() {
+      const diffConfig = getDifficultyConfig(state.difficulty);
+      const buttons = elements.keyboard.querySelectorAll(".key-btn[data-key]");
+      buttons.forEach((btn) => {
+        btn.classList.remove("state-green", "state-yellow", "state-red");
+        if (!diffConfig.colorKeyboard) return;
+        const keyId = btn.dataset.key;
+        if (keyId.length === 1 && state.keyColors[keyId]) {
+          btn.classList.add("state-" + state.keyColors[keyId]);
+        }
+      });
+    }
+
+    function renderKeyboardDisabledState() {
+      const disabled = state.status !== "playing";
+      const buttons = elements.keyboard.querySelectorAll(".key-btn");
+      buttons.forEach((btn) => {
+        btn.disabled = disabled;
+      });
+    }
+
+    function renderEndPanel() {
+      const isWin = state.status === "won";
+      elements.endTitle.textContent = isWin ? "You win!" : "Out of tries";
+      elements.endTitle.className = "end-title " + (isWin ? "win" : "loss");
+
+      elements.endDetail.innerHTML = "";
+      if (isWin) {
+        const count = state.guesses.length;
+        const noun = count === 1 ? "guess" : "guesses";
+        elements.endDetail.textContent = `Solved in ${count} ${noun}.`;
+      } else {
+        const label = document.createElement("span");
+        label.textContent = "The word was";
+        const wordWrap = document.createElement("div");
+        wordWrap.className = "end-word-tiles";
+        for (let i = 0; i < state.target.length; i++) {
+          const t = document.createElement("span");
+          t.className = "end-word-tile";
+          t.textContent = state.target[i];
+          wordWrap.appendChild(t);
+        }
+        elements.endDetail.appendChild(label);
+        elements.endDetail.appendChild(wordWrap);
+      }
+
+      elements.statPlayed.textContent = String(state.stats.played);
+      elements.statWins.textContent = String(state.stats.wins);
+      elements.statStreak.textContent = String(state.stats.streak);
+
+      elements.endOverlay.classList.remove("hidden");
+    }
+
+    function updateScrollCue() {
+      if (!elements.scrollCue || !elements.gridScroll) return;
+      const overflows = elements.gridScroll.scrollHeight > elements.gridScroll.clientHeight + 4;
+      if (overflows) {
+        const verb = isTouchDevice() ? "Swipe" : "Scroll";
+        elements.scrollCue.textContent = `${verb} to see all ${state.tries} tries`;
+        elements.scrollCue.classList.remove("hidden");
+      } else {
+        elements.scrollCue.classList.add("hidden");
+      }
+    }
+
+    function updateGridScale() {
+      if (state.screen !== "game") return;
+      renderRoundMeta();
+      const zoneRect = elements.boardZone.getBoundingClientRect();
+      const feedbackEl = elements.feedbackText && elements.feedbackText.parentElement;
+      const feedbackHeight = feedbackEl ? Math.max(20, feedbackEl.getBoundingClientRect().height) : 22;
+      const hintHeight = elements.hintLine.classList.contains("hidden")
+        ? 0
+        : elements.hintLine.getBoundingClientRect().height;
+      const tapCueEl = elements.boardZone.querySelector(".tap-cue");
+      const tapCueHeight = tapCueEl ? tapCueEl.getBoundingClientRect().height : 0;
+      const scrollReserve = state.tries > 6 ? 18 : 0;
+      const gapsHeight = (hintHeight > 0 ? 6 : 0) + (tapCueHeight > 0 ? 6 : 0) + (scrollReserve > 0 ? 4 : 0) + 12;
+
+      const availableHeight = zoneRect.height - feedbackHeight - hintHeight - tapCueHeight - scrollReserve - gapsHeight;
+      const { tileSize, fontSize, gap } = calculateGridDimensions(
+        state.wordLength,
+        state.tries,
+        zoneRect.width,
+        availableHeight
+      );
+
+      document.documentElement.style.setProperty("--tile-size", tileSize + "px");
+      document.documentElement.style.setProperty("--tile-font-size", fontSize + "px");
+      document.documentElement.style.setProperty("--tile-gap", gap + "px");
+
+      requestAnimationFrame(updateScrollCue);
+    }
+
+    /* ============================================================
+       EVENT LISTENERS
+       ============================================================ */
+    function handleKeyDown(event) {
+      if (state.guideOpen) {
+        if (event.key === "Escape") closeGuide();
+        return;
+      }
+      if (state.screen !== "game") return;
+      if (event.target === elements.mobileInput) return;
+      if (state.status !== "playing") {
+        // After the game ends, ignore all keyboard input except clicking "Play again".
+        event.preventDefault();
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const key = event.key;
+      if (key === "Enter") {
+        event.preventDefault();
+        submitGuess();
+      } else if (key === "Backspace") {
+        event.preventDefault();
+        removeLetter();
+      } else if (/^[a-zA-Z]$/.test(key)) {
+        addLetter(key);
+      }
+    }
+
+    function resetMobileInput() {
+      if (elements.mobileInput) {
+        elements.mobileInput.value = " ";
+      }
+    }
+
+    function handleMobileInputKeyDown(event) {
+      if (state.screen !== "game" || state.status !== "playing") {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        submitGuess();
+        resetMobileInput();
+      } else if (event.key === "Backspace" && (!elements.mobileInput || elements.mobileInput.value === "")) {
+        event.preventDefault();
+        removeLetter();
+        resetMobileInput();
+      }
+    }
+
+    function handleMobileInput(event) {
+      const el = elements.mobileInput;
+      if (!el) return;
+      const raw = el.value;
+      const inputType = event && event.inputType ? event.inputType : "";
+      el.value = " ";
+      if (state.screen !== "game" || state.status !== "playing" || state.isAnimating) return;
+      if (inputType === "deleteContentBackward" || raw === "") {
+        removeLetter();
+        return;
+      }
+      const letters = raw.replace(/[^a-zA-Z]/g, "").toUpperCase();
+      for (let i = 0; i < letters.length; i++) {
+        addLetter(letters[i]);
+      }
+    }
+
+    elements.startBtn.addEventListener("click", startGame);
+    elements.backBtn.addEventListener("click", () => {
+      elements.backBtn.blur();
+      returnToSetup();
+    });
+    elements.hintBtn.addEventListener("click", () => {
+      elements.hintBtn.blur();
+      revealFirstLetterHint();
+    });
+    elements.gameGuideBtn.addEventListener("click", () => {
+      elements.gameGuideBtn.blur();
+      openGuide();
+    });
+    elements.setupGuideBtn.addEventListener("click", openGuide);
+    elements.guideCloseX.addEventListener("click", closeGuide);
+    elements.guideCloseBtn.addEventListener("click", closeGuide);
+    elements.guideOverlay.addEventListener("click", (event) => {
+      if (event.target === elements.guideOverlay) closeGuide();
+    });
+    elements.playAgainBtn.addEventListener("click", returnToSetup);
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchMoved = false;
+    elements.boardZone.addEventListener("touchstart", (event) => {
+      if (event.touches && event.touches.length > 0) {
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+        touchMoved = false;
+      }
+    }, { passive: true });
+    elements.boardZone.addEventListener("touchmove", (event) => {
+      if (event.touches && event.touches.length > 0) {
+        const dx = Math.abs(event.touches[0].clientX - touchStartX);
+        const dy = Math.abs(event.touches[0].clientY - touchStartY);
+        if (dx > 8 || dy > 8) touchMoved = true;
+      }
+    }, { passive: true });
+    elements.boardZone.addEventListener("click", () => {
+      if (touchMoved) {
+        touchMoved = false;
+        return;
+      }
+      focusMobileInputIfTouch();
+    });
+    if (elements.mobileInput) {
+      elements.mobileInput.addEventListener("keydown", handleMobileInputKeyDown);
+      elements.mobileInput.addEventListener("input", handleMobileInput);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updateGridScale);
+
+    /* ============================================================
+       INITIALIZATION
+       ============================================================ */
+    document.documentElement.style.setProperty("--flip-ms", CONFIG.flipDurationMs + "ms");
+    document.documentElement.style.setProperty("--shake-ms", CONFIG.shakeDurationMs + "ms");
+    renderSetupOptions();
+    renderGuideDemos();
+    renderView();
+  </script>
+</body>
+</html>

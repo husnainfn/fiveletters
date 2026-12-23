@@ -1,0 +1,6 @@
+{
+  "name": "Five Letters",
+  "description": "A customizable word-guessing game built as a single-file HTML, CSS, and JavaScript web app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
